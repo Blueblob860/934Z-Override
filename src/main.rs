@@ -3,7 +3,7 @@
 use std::time::{Duration, Instant};
 
 use bloblib::prelude::*;
-use vexide::{color::Color, controller::ControllerState, display::{Font, FontSize, Rect, Text, TouchState}, prelude::*};
+use vexide::{color::Color, display::{Font, FontSize, Text}, prelude::*};
 
 #[cfg(target_os = "vexos")]
 use vex_sdk_jumptable as _;
