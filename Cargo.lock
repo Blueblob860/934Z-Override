@@ -54,7 +54,7 @@ checksum = "b588b76d00fde79687d7646a9b5bdf3cc0f655e0bbd080335a95d7e96f3587da"
 [[package]]
 name = "bloblib"
 version = "0.1.0"
-source = "git+https://github.com/Blueblob860/bloblib-vex-v5.git#c706f0e6f77e5c30c483d9d839b43983c1f2aa57"
+source = "git+https://github.com/Blueblob860/bloblib-vex-v5.git#cf7c35406b411ac7a2a45d27fb7ad9e8b4832ca7"
 dependencies = [
  "vexide",
 ]

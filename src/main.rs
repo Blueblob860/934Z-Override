@@ -7,6 +7,7 @@ use bloblib::prelude::*;
 
 #[cfg(target_os = "vexos")]
 use vex_sdk_jumptable as _;
+use vexide::{color::Color, display::{Font, FontSize, Text}};
 
 // #[cfg(not(target_os = "vexos"))]
 // #[allow(unused_imports)]
@@ -62,49 +63,54 @@ impl Compete for Robot {
         self.display.set_render_mode(vexide::display::RenderMode::DoubleBuffered);
         loop {
             let controller_state = self.chassis.controller.write().await.state();
-            if controller_state.is_err() {
+            if let Ok(state) = controller_state {
+                let left_y = state.left_stick.y();
+                let right_x = state.right_stick.x();
+                self.chassis.arcade(left_y, right_x, false, 0.5).await;
+                self.display.erase(Color::BLACK);
+                self.display.draw_text(
+                    &Text::from_string(format!("{left_y}, {right_x}"),
+                    Font::new(FontSize::SMALL, vexide::display::FontFamily::Proportional),
+                    [10, 10]), Color::WHITE, Some(Color::BLACK));
+                self.display.render();
+
+                if state.button_l1.is_pressed() {
+                    let _ = self.lift_left.set_voltage(12.0);
+                    let _ = self.lift_right.set_voltage(12.0);
+                } else if state.button_l2.is_pressed() {
+                    let _ = self.lift_left.set_voltage(-12.0);
+                    let _ = self.lift_right.set_voltage(-12.0);
+                } else {
+                    let _ = self.lift_left.set_voltage(0.0);
+                    let _ = self.lift_right.set_voltage(0.0);
+                }
+
+                if state.button_r1.is_now_pressed() {
+                    let _ = self.claw.set_low();
+                    self.claw_open = true;
+                } else if state.button_r2.is_now_pressed() {
+                   let _ = self.claw.set_high();
+                }
+
+                if state.button_b.is_now_pressed() {
+                    self.auto_claw = !self.auto_claw;
+                }
+
+                if let Ok(obj_option) = self.claw_dist.object() && self.auto_claw {
+                    if let Some(obj) = &obj_option && !self.claw_open && obj.distance < 30 {
+                        let _ = self.claw.set_high();
+                    } else if let Some(obj) = &obj_option && self.claw_open && obj.distance > 130 {
+                        self.claw_open = false;
+                    } else if self.claw_open {
+                        self.claw_open = false;
+                    } else {
+                        let _ = self.claw.set_low();
+                    }
+                }
+            } else {
                 sleep(Duration::from_millis(25)).await;
                 continue;
             }
-            let controller_state = controller_state.unwrap();
-            let left_y = controller_state.left_stick.y();
-            let right_x = controller_state.right_stick.x();
-            self.chassis.arcade(left_y, right_x, false, 0.5).await;
-
-            if controller_state.button_l1.is_pressed() {
-                let _ = self.lift_left.set_voltage(12.0);
-                let _ = self.lift_right.set_voltage(12.0);
-            } else if controller_state.button_l2.is_pressed() {
-                let _ = self.lift_left.set_voltage(-12.0);
-                let _ = self.lift_right.set_voltage(-12.0);
-            } else {
-                let _ = self.lift_left.set_voltage(0.0);
-                let _ = self.lift_right.set_voltage(0.0);
-            }
-
-            if controller_state.button_r1.is_now_pressed() {
-                let _ = self.claw.set_low();
-                self.claw_open = true;
-            } else if controller_state.button_r2.is_now_pressed() {
-               let _ = self.claw.set_high();
-            }
-
-            if controller_state.button_b.is_now_pressed() {
-                self.auto_claw = !self.auto_claw;
-            }
-
-            if let Ok(obj_option) = self.claw_dist.object() && self.auto_claw {
-                if let Some(obj) = &obj_option && !self.claw_open && obj.distance < 30 {
-                    let _ = self.claw.set_high();
-                } else if let Some(obj) = &obj_option && self.claw_open && obj.distance > 130 {
-                    self.claw_open = false;
-                } else if self.claw_open {
-                    self.claw_open = false;
-                } else {
-                    let _ = self.claw.set_low();
-                }
-            }
-
         }
     }
 
@@ -165,6 +171,6 @@ async fn main(peripherals: Peripherals) {
     let mut robot = Robot { chassis, lift_left, lift_right, claw, claw_dist, claw_open: true, auto_claw: true, display: peripherals.display };
 
     // Calibrate the drive and spawn the odom loop, then start the competition loop
-    let _odom_loop = spawn(robot.chassis.calibrate(true).await);
+    let _odom_loop = robot.chassis.calibrate(true).await;
     robot.compete().await;
 }
