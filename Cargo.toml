@@ -3,9 +3,17 @@ name = "Override-934Z"
 version = "0.1.0"
 edition = "2024"
 
-[profile.release]
+[profile.release-vexos]
+inherits = "release"
 opt-level = "z"
 lto = "fat"
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+
+[profile.release.package."*"]
+opt-level = 2
 
 # These fields configure default behavior for uploads with `cargo v5`.
 [package.metadata.v5]
@@ -15,16 +23,18 @@ icon = "cool-x"
 compress = true
 
 [dependencies.vexide]
-git = "https://github.com/vexide/vexide"
+version = "0.9.0-alpha.1"
+# git = "https://github.com/vexide/vexide"
 features = ["full"]
 
 [target.'cfg(target_os = "vexos")'.dependencies]
 vex-sdk-jumptable = { git = "https://github.com/vexide/vex-sdk" }
 
 [target.'cfg(not(target_os = "vexos"))'.dependencies]
-vex-sdk-desktop = { path = "../roboscope/simulator" }
+#vex-sdk-desktop = { path = "../roboscope/simulator" }
 
 [dependencies]
-bloblib = { git = "https://github.com/Blueblob860/bloblib-vex-v5.git" }
-tracing = "0.1.44"
-tracing-subscriber = "0.3.23"
+bloblib = { git = "https://github.com/Blueblob860/bloblib-vex-v5.git", features = ["full"] }
+#bloblib = { path = "../Bloblib/", features = ["default_motions", "ui"] }
+#tracing = "0.1.44"
+#tracing-subscriber = "0.3.23"
